@@ -1,0 +1,64 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API",
+  "elements": [
+    {
+      "type": "node", "id": 1001, "lat": 47.9959, "lon": -4.0977,
+      "tags": {
+        "name": "Armor Location", "shop": "rental",
+        "addr:housenumber": "12", "addr:street": "Route de Brest",
+        "addr:postcode": "29000", "addr:city": "Quimper",
+        "phone": "+33 2 98 00 00 01", "website": "https://armor-location.example",
+        "opening_hours": "Mo-Fr 08:00-18:00; Sa 08:00-12:00"
+      }
+    },
+    {
+      "type": "node", "id": 1001, "lat": 47.9959, "lon": -4.0977,
+      "tags": { "name": "Armor Location", "shop": "rental" }
+    },
+    {
+      "type": "way", "id": 2002, "center": { "lat": 48.1113, "lon": -3.9021 },
+      "tags": {
+        "name": "Cornouaille Agri Services", "shop": "agrarian",
+        "addr:postcode": "29510", "addr:city": "Briec",
+        "contact:phone": "0298000002"
+      }
+    },
+    {
+      "type": "node", "id": 3003, "lat": 48.0100, "lon": -4.1000,
+      "tags": {
+        "name": "Bricomarche", "brand": "Bricomarche", "shop": "doityourself",
+        "addr:postcode": "29000", "addr:city": "Quimper",
+        "website": "https://bricomarche.example", "phone": "0298000003"
+      }
+    },
+    {
+      "type": "node", "id": 4004, "lat": 47.9800, "lon": -4.1200,
+      "tags": {
+        "name": "Loc'Ouest Remorques", "rental": "trailer;van",
+        "addr:postcode": "29700", "addr:city": "Pluguffan",
+        "phone": "0298000004"
+      }
+    },
+    {
+      "type": "node", "id": 5005, "lat": 48.3900, "lon": -4.4860,
+      "tags": {
+        "name": "ADA", "brand": "ADA", "amenity": "car_rental",
+        "addr:postcode": "29200", "addr:city": "Brest",
+        "website": "https://ada.example"
+      }
+    },
+    {
+      "type": "node", "id": 6006, "lat": 47.8700, "lon": -3.9100,
+      "tags": {
+        "name": "Breizh Caravaning", "shop": "caravan",
+        "addr:postcode": "29900", "addr:city": "Concarneau",
+        "phone": "0298000006"
+      }
+    },
+    {
+      "type": "node", "id": 7007, "lat": 48.0500, "lon": -4.0500,
+      "tags": { "shop": "rental", "addr:city": "Quimper" }
+    }
+  ]
+}
