@@ -14,6 +14,7 @@ import { useAuthStore } from './store/useAuthStore'
 import { useTeamStore } from './store/useTeamStore'
 import { useMessagingStore } from './store/useMessagingStore'
 import { useProspectStore } from './store/useProspectStore'
+import { useFeedStore } from './store/useFeedStore'
 import { useRealtime } from './hooks/useRealtime'
 import ToastContainer from './components/ui/Toast'
 
@@ -45,6 +46,7 @@ const Rapports = lazy(() => import('./pages/Rapports'))
 const Alertes  = lazy(() => import('./pages/Alertes'))
 const Messagerie = lazy(() => import('./pages/messaging/Messagerie'))
 const Prospects  = lazy(() => import('./pages/prospects/Prospects'))
+const Aliment    = lazy(() => import('./pages/feed/Aliment'))
 
 function Spinner() {
   return (
@@ -73,6 +75,7 @@ function ManagerApp() {
           <Route path="/missions/:id" element={<MissionDetail />} />
           <Route path="/missions/:id/edit" element={<MissionForm />} />
           <Route path="/fleet" element={<Fleet />} />
+          <Route path="/aliment" element={<Aliment />} />
           <Route path="/invoicing" element={<InvoiceList />} />
           <Route path="/invoicing/devis/:id" element={<QuoteDetail />} />
           <Route path="/invoicing/:id" element={<InvoiceDetail />} />
@@ -98,6 +101,7 @@ function AppInner() {
   const loadSettings = useSettingsStore((s) => s.load)
   const loadTeams        = useTeamStore((s) => s.load)
   const loadProspects    = useProspectStore((s) => s.load)
+  const loadFeed         = useFeedStore((s) => s.load)
   const managerLoggedIn  = useAuthStore((s) => s.managerLoggedIn)
   const employeeSession  = useAuthStore((s) => s.employeeSession)
   const loadUnreadTotal   = useMessagingStore((s) => s.loadUnreadTotal)
@@ -128,6 +132,7 @@ function AppInner() {
         loadSettings(),
         loadTeams(),
         loadProspects(),
+        loadFeed(),
       ])
       escalateOverdue()
       if (managerLoggedIn || employeeSession) {

@@ -4,15 +4,17 @@ import {
   LayoutDashboard, CalendarDays, ClipboardList, Building2,
   Users, Truck, Receipt, FileCheck, Settings, Leaf,
   LogOut, Menu, X, Globe, UserCheck, BarChart2, BellRing,
-  ChevronRight, MessageSquare, Target,
+  ChevronRight, MessageSquare, Target, Wheat,
 } from 'lucide-react'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useInvoiceStore } from '../../store/useInvoiceStore'
 import { useMissionStore } from '../../store/useMissionStore'
 import { useVehicleStore } from '../../store/useVehicleStore'
+import { useFeedStore } from '../../store/useFeedStore'
 import { useApplicationStore } from '../../store/useApplicationStore'
 import { useSettingsStore } from '../../store/useSettingsStore'
 import { useMessagingStore } from '../../store/useMessagingStore'
+import { siloAlertLevel } from '../../utils/feed'
 import { differenceInDays } from 'date-fns'
 
 // ─── Badge counts ─────────────────────────────────────────────────────────────
@@ -22,14 +24,16 @@ function useAlertCount() {
   const missions  = useMissionStore((s) => s.missions)
   const vehicles  = useVehicleStore((s) => s.vehicles)
   const equipment = useVehicleStore((s) => s.equipment)
+  const silos     = useFeedStore((s) => s.silos)
   const now = new Date()
   return useMemo(() => {
     const a = invoices.filter((i) => (i.status === 'emise' || i.status === 'en_attente') && i.dueDate && new Date(i.dueDate) < now).length
     const b = missions.filter((m) => m.status === 'planifie' && (!m.teamIds || m.teamIds.length === 0)).length
     const c = vehicles.filter((v) => v.nextCt && differenceInDays(new Date(v.nextCt), now) <= 60).length
     const d = equipment.filter((e) => e.status === 'maintenance' || e.status === 'panne').length
-    return a + b + c + d
-  }, [invoices, missions, vehicles, equipment])
+    const e = silos.filter((s) => siloAlertLevel(s) !== 'ok').length
+    return a + b + c + d + e
+  }, [invoices, missions, vehicles, equipment, silos])
 }
 
 function useCandidatureCount() {
@@ -40,6 +44,11 @@ function useMessagesCount() {
   return useMessagingStore((s) => s.unreadTotal)
 }
 
+function useFeedAlertCount() {
+  const silos = useFeedStore((s) => s.silos)
+  return useMemo(() => silos.filter((s) => siloAlertLevel(s) !== 'ok').length, [silos])
+}
+
 // ─── Navigation structure ─────────────────────────────────────────────────────
 
 const NAV = [
@@ -47,6 +56,7 @@ const NAV = [
     { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { to: '/planning',  label: 'Planning',  icon: CalendarDays },
     { to: '/missions',  label: 'Missions',  icon: ClipboardList },
+    { to: '/aliment',   label: 'Aliment',   icon: Wheat, badge: 'aliment' },
     { to: '/clients',   label: 'Clients',   icon: Building2 },
     { to: '/prospects', label: 'Prospects', icon: Target },
   ]},
@@ -194,10 +204,12 @@ function MobileDrawer({ open, onClose, alertCount, candidatureCount }) {
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const messagesCount    = useMessagesCount()
+  const feedAlertCount   = useFeedAlertCount()
   const getBadge = (badge) =>
     badge === 'alertes'      ? alertCount :
     badge === 'candidatures' ? candidatureCount :
-    badge === 'messages'     ? messagesCount : 0
+    badge === 'messages'     ? messagesCount :
+    badge === 'aliment'      ? feedAlertCount : 0
 
   const handleLogout = () => { logout(); onClose(); navigate('/connexion') }
 
@@ -297,10 +309,12 @@ export default function Sidebar() {
   const [confirmLogout, setConfirmLogout] = useState(false)
 
   const messagesCount    = useMessagesCount()
+  const feedAlertCount   = useFeedAlertCount()
   const getBadge = (badge) =>
     badge === 'alertes'      ? alertCount :
     badge === 'candidatures' ? candidatureCount :
-    badge === 'messages'     ? messagesCount : 0
+    badge === 'messages'     ? messagesCount :
+    badge === 'aliment'      ? feedAlertCount : 0
 
   return (
     <>

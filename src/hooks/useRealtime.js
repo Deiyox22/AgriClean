@@ -11,6 +11,7 @@ import { useVehicleStore } from '../store/useVehicleStore'
 import { useSettingsStore } from '../store/useSettingsStore'
 import { useApplicationStore } from '../store/useApplicationStore'
 import { useMessagingStore } from '../store/useMessagingStore'
+import { useFeedStore } from '../store/useFeedStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { toast } from '../store/useToastStore'
 
@@ -69,6 +70,12 @@ export function useRealtime() {
         syncList(useVehicleStore, 'vehicles', p))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'equipment' }, (p) =>
         syncList(useVehicleStore, 'equipment', p))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_products' }, (p) =>
+        syncList(useFeedStore, 'products', p, (a, b) => a.name.localeCompare(b.name)))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_silos' }, (p) =>
+        syncList(useFeedStore, 'silos', p, (a, b) => a.name.localeCompare(b.name)))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'feed_orders' }, (p) =>
+        syncList(useFeedStore, 'orders', p))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'applications' }, (p) =>
         syncList(useApplicationStore, 'applications', p))
       .on('postgres_changes', { event: '*', schema: 'public', table: 'teams' }, (p) =>

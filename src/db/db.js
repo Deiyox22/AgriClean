@@ -23,6 +23,9 @@ export async function resetAndSeed() {
   const d = (fn) => fn(today).toISOString()
 
   // Suppression dans l'ordre FK
+  await supabase.from('feed_orders').delete().gte('id', 0)
+  await supabase.from('feed_silos').delete().gte('id', 0)
+  await supabase.from('feed_products').delete().gte('id', 0)
   await supabase.from('invoices').delete().gte('id', 0)
   await supabase.from('quotes').delete().gte('id', 0)
   await supabase.from('missions').delete().gte('id', 0)
@@ -80,6 +83,30 @@ export async function resetAndSeed() {
   await supabase.from('invoices').insert([
     { number: 'FAC-2025-001', client_id: c1, mission_id: m5, lines: [{ description: 'Ramassage œufs — EARL Dupont Avicole', quantity: 1, unitPrice: 850, total: 850 }], tax: 20, status: 'payee', due_date: d(t => subDays(t, 20)), paid_at: d(t => subDays(t, 10)), created_at: d(t => subDays(t, 35)) },
     { number: 'FAC-2025-002', client_id: c2, mission_id: null, lines: [{ description: 'Nettoyage bâtiment agricole — GAEC Les Champs Verts', quantity: 1, unitPrice: 1200, total: 1200 }], tax: 20, status: 'en_attente', due_date: d(t => addDays(t, 10)), paid_at: null, created_at: d(t => subDays(t, 20)) },
+  ])
+
+  // Aliment poule — catalogue
+  const { data: feedProductRows } = await supabase.from('feed_products').insert([
+    { name: 'Aliment ponte granulé', supplier: 'Coopérative du Gard', type: 'ponte', form: 'granule', packaging: 'vrac', reference: 'PG-118', price_per_ton: 412, lead_time_days: 3, notes: 'Aliment complet poules pondeuses.', created_at: today.toISOString() },
+    { name: 'Aliment démarrage miette', supplier: 'Coopérative du Gard', type: 'demarrage', form: 'miette', packaging: 'sac_25', reference: 'DM-045', price_per_ton: 486, lead_time_days: 5, notes: 'Poussins 0 à 6 semaines.', created_at: today.toISOString() },
+    { name: 'Aliment croissance granulé', supplier: 'Sanders Sud-Est', type: 'croissance', form: 'granule', packaging: 'vrac', reference: 'CR-210', price_per_ton: 398, lead_time_days: 4, notes: '', created_at: today.toISOString() },
+  ]).select()
+  const [fp1, fp2, fp3] = (feedProductRows ?? []).map(r => r.id)
+
+  // Aliment poule — silos
+  const { data: feedSiloRows } = await supabase.from('feed_silos').insert([
+    { name: 'Silo bâtiment 1', client_id: c1, site_label: 'Bâtiment ponte B1', product_id: fp1, capacity_kg: 12000, current_kg: 2600, hens_count: 6000, ration_g_per_hen: 120, alert_days: 7, last_reading_at: d(t => subDays(t, 1)), notes: 'Accès camion par le portail nord.', created_at: today.toISOString() },
+    { name: 'Silo bâtiment 2', client_id: c1, site_label: 'Bâtiment ponte B2', product_id: fp1, capacity_kg: 12000, current_kg: 9400, hens_count: 5800, ration_g_per_hen: 118, alert_days: 7, last_reading_at: d(t => subDays(t, 2)), notes: '', created_at: today.toISOString() },
+    { name: 'Silo poulettes', client_id: c1, site_label: 'Bâtiment élevage', product_id: fp3, capacity_kg: 6000, current_kg: 850, hens_count: 3200, ration_g_per_hen: 95, alert_days: 7, last_reading_at: d(t => subDays(t, 1)), notes: 'Transition croissance → ponte prévue.', created_at: today.toISOString() },
+    { name: 'Stock dépôt', client_id: null, site_label: 'Dépôt AgriClean', product_id: fp2, capacity_kg: 3000, current_kg: 1500, hens_count: 0, ration_g_per_hen: 0, alert_days: 7, last_reading_at: d(t => subDays(t, 5)), notes: 'Sacs 25 kg pour dépannage.', created_at: today.toISOString() },
+  ]).select()
+  const [fs1, , fs3] = (feedSiloRows ?? []).map(r => r.id)
+
+  // Aliment poule — commandes
+  await supabase.from('feed_orders').insert([
+    { number: 'ALI-2025-001', silo_id: fs1, product_id: fp1, supplier: 'Coopérative du Gard', quantity_kg: 9000, price_per_ton: 412, status: 'confirmee', order_date: d(t => subDays(t, 2)), expected_at: d(t => addDays(t, 2)), delivered_at: null, delivered_kg: null, notes: 'Livraison matin avant 10h.', created_at: d(t => subDays(t, 2)) },
+    { number: 'ALI-2025-002', silo_id: fs3, product_id: fp3, supplier: 'Sanders Sud-Est', quantity_kg: 5000, price_per_ton: 398, status: 'commandee', order_date: d(t => subDays(t, 1)), expected_at: d(t => addDays(t, 4)), delivered_at: null, delivered_kg: null, notes: '', created_at: d(t => subDays(t, 1)) },
+    { number: 'ALI-2025-003', silo_id: fs1, product_id: fp1, supplier: 'Coopérative du Gard', quantity_kg: 10000, price_per_ton: 405, status: 'livree', order_date: d(t => subDays(t, 25)), expected_at: d(t => subDays(t, 21)), delivered_at: d(t => subDays(t, 21)), delivered_kg: 10000, notes: '', created_at: d(t => subDays(t, 25)) },
   ])
 
   // Paramètres
