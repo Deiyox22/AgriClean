@@ -3,16 +3,18 @@ import { useNavigate } from 'react-router-dom'
 import { differenceInDays } from 'date-fns'
 import {
   AlertTriangle, Truck, Euro, ClipboardList, CheckCircle,
-  ChevronRight, Users, Check, X, ExternalLink,
+  ChevronRight, Users, Check, X, ExternalLink, Wheat,
 } from 'lucide-react'
 import { useInvoiceStore } from '../store/useInvoiceStore'
 import { useMissionStore } from '../store/useMissionStore'
 import { useClientStore } from '../store/useClientStore'
 import { useVehicleStore } from '../store/useVehicleStore'
+import { useFeedStore } from '../store/useFeedStore'
 import { useEmployeeStore } from '../store/useEmployeeStore'
 import { useTeamStore, teamColorCls } from '../store/useTeamStore'
 import Card from '../components/ui/Card'
 import { formatCurrency, formatDate, getMissionTypeLabel, getInitials } from '../utils/formatters'
+import { siloAlertLevel, autonomyDays, formatKg } from '../utils/feed'
 import { toast } from '../store/useToastStore'
 
 // ── Couleurs par niveau ───────────────────────────────────────────────────────
@@ -274,6 +276,7 @@ export default function Alertes() {
   const clients   = useClientStore((s) => s.clients)
   const vehicles  = useVehicleStore((s) => s.vehicles)
   const equipment = useVehicleStore((s) => s.equipment)
+  const silos     = useFeedStore((s) => s.silos)
 
   const getClientName = (id) => clients.find((c) => c.id === id)?.name ?? '—'
   const now = new Date()
@@ -320,7 +323,24 @@ export default function Alertes() {
       .map((e) => ({ title: e.name, sub: e.status === 'maintenance' ? 'En maintenance' : 'En panne', badge: e.status === 'panne' ? 'Panne' : undefined, onClick: () => navigate('/fleet') })),
     [equipment])
 
-  const total = lateInvoices.length + relances.length + missionsWithoutTeam.length + ctAlerts.length + serviceAlerts.length + equipmentAlerts.length
+  const feedAlerts = useMemo(() =>
+    silos.filter((s) => siloAlertLevel(s) !== 'ok')
+      .map((s) => {
+        const days  = autonomyDays(s)
+        const level = siloAlertLevel(s)
+        return {
+          title: `${s.name} — ${s.clientId ? getClientName(s.clientId) : 'stock interne'}`,
+          sub: days !== null && days <= 0
+            ? 'Silo vide — réapprovisionnement urgent'
+            : `${formatKg(s.currentKg)} restants · ${days} j d'autonomie`,
+          badge: level === 'critique' ? 'Urgent' : `${days}j`,
+          onClick: () => navigate('/aliment'),
+        }
+      })
+      .sort((a, b) => (a.badge === 'Urgent' ? -1 : 1) - (b.badge === 'Urgent' ? -1 : 1)),
+    [silos, clients])
+
+  const total = lateInvoices.length + relances.length + missionsWithoutTeam.length + ctAlerts.length + serviceAlerts.length + equipmentAlerts.length + feedAlerts.length
 
   return (
     <div className="space-y-6 max-w-2xl">
@@ -349,6 +369,7 @@ export default function Alertes() {
       <AlertGroup title="Contrôles techniques"   icon={Truck}         color="red"   items={ctAlerts}        emptyMsg="Tous les CT sont à jour" />
       <AlertGroup title="Révisions à planifier"  icon={Truck}         color="amber" items={serviceAlerts}   emptyMsg="Aucune révision imminente" />
       <AlertGroup title="Équipements hors service" icon={AlertTriangle} color="amber" items={equipmentAlerts} emptyMsg="Tous les équipements sont opérationnels" />
+      <AlertGroup title="Aliment poule à commander" icon={Wheat}       color="red"   items={feedAlerts}      emptyMsg="Tous les silos ont du stock" />
     </div>
   )
 }

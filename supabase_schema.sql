@@ -178,3 +178,62 @@ alter table teams enable row level security;
 create policy "anon_all" on teams       for all to anon using (true) with check (true);
 create policy "anon_all" on applications for all to anon using (true) with check (true);
 create policy "anon_all" on contacts     for all to anon using (true) with check (true);
+
+-- ============================================================
+-- Module Aliment poule (voir aliment_migration.sql)
+-- ============================================================
+
+create table if not exists feed_products (
+  id              bigint generated always as identity primary key,
+  name            text not null,
+  supplier        text,
+  type            text not null default 'ponte',    -- demarrage | croissance | ponte | finition | complement
+  form            text not null default 'granule',  -- granule | miette | farine
+  packaging       text not null default 'vrac',     -- vrac | sac_25 | big_bag
+  reference       text,
+  price_per_ton   numeric default 0,
+  lead_time_days  integer default 3,
+  notes           text,
+  created_at      timestamptz not null default now()
+);
+
+create table if not exists feed_silos (
+  id                bigint generated always as identity primary key,
+  name              text not null,
+  client_id         bigint references clients(id) on delete set null,
+  site_label        text,
+  product_id        bigint references feed_products(id) on delete set null,
+  capacity_kg       numeric default 0,
+  current_kg        numeric default 0,
+  hens_count        integer default 0,
+  ration_g_per_hen  numeric default 120,
+  alert_days        integer default 7,
+  last_reading_at   timestamptz,
+  notes             text,
+  created_at        timestamptz not null default now()
+);
+
+create table if not exists feed_orders (
+  id             bigint generated always as identity primary key,
+  number         text,
+  silo_id        bigint references feed_silos(id) on delete set null,
+  product_id     bigint references feed_products(id) on delete set null,
+  supplier       text,
+  quantity_kg    numeric default 0,
+  price_per_ton  numeric default 0,
+  status         text not null default 'brouillon', -- brouillon | commandee | confirmee | livree | annulee
+  order_date     timestamptz,
+  expected_at    timestamptz,
+  delivered_at   timestamptz,
+  delivered_kg   numeric,
+  notes          text,
+  created_at     timestamptz not null default now()
+);
+
+alter table feed_products enable row level security;
+alter table feed_silos    enable row level security;
+alter table feed_orders   enable row level security;
+
+create policy "anon_all" on feed_products for all to anon using (true) with check (true);
+create policy "anon_all" on feed_silos    for all to anon using (true) with check (true);
+create policy "anon_all" on feed_orders   for all to anon using (true) with check (true);
